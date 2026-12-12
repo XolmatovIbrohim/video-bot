@@ -1,0 +1,64 @@
+name: Video yaratish
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Video mavzusi"
+        required: true
+        default: "futbol haqida qiziqarli faktlar"
+      shorts:
+        description: "Vertikal video (Shorts/Reels)?"
+        type: choice
+        options:
+          - "yoq"
+          - "ha"
+        default: "yoq"
+      mode:
+        description: "Uslub"
+        type: choice
+        options:
+          - "video"
+          - "cartoon"
+          - "photo"
+        default: "video"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Kodni olish
+        uses: actions/checkout@v4
+
+      - name: Python o'rnatish
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Shriftlar va kutubxonalar
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Video yaratish
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+          TOPIC: ${{ inputs.topic }}
+          SHORTS: ${{ inputs.shorts }}
+          MODE: ${{ inputs.mode }}
+        run: python bot.py
+
+      - name: Releasega joylash (yuklab olish uchun)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOPIC: ${{ inputs.topic }}
+        run: |
+          gh release create "video-${{ github.run_number }}" \
+            result/video.mp4 result/script.json \
+            --title "Video #${{ github.run_number }}" \
+            --notes "Mavzu: $TOPIC"
